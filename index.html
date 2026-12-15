@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Dooox 日報ツール</title>
+<style>
+:root{
+  --ground:#eef1f6; --paper:#fff; --navy:#1c2b4b; --ink:#1f2636; --muted:#5d6679;
+  --line:#d9dee8; --tint:#f4f6fa; --green:#2f7a55; --link:#1d5fbf;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;line-height:1.7;padding:20px 16px 48px}
+.top{max-width:1240px;margin:0 auto 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+h1{margin:0;font-size:19px;color:var(--navy)}
+.top .hint{font-size:13px;color:var(--muted)}
+.wrap{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}}
+.panel{background:var(--paper);border-radius:10px;padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.panel h2{margin:0 0 12px;font-size:15px;color:var(--navy)}
+.group{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.group:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.group h3{margin:0 0 8px;font-size:14px;color:var(--navy)}
+label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:10px 0 4px}
+input[type=text],textarea{width:100%;font:inherit;font-size:14.5px;color:var(--ink);border:1px solid #c8cfdc;border-radius:6px;padding:8px 10px;background:#fff}
+textarea{resize:vertical;min-height:84px}
+input:focus,textarea:focus{outline:2px solid var(--link);outline-offset:1px;border-color:var(--link)}
+.note{font-size:12px;color:var(--muted);margin:4px 0 0}
+.proj{background:var(--tint);border-radius:8px;padding:10px 12px;margin-bottom:10px}
+.proj .row{display:flex;gap:8px;align-items:center}
+.proj .row input{flex:1}
+.btn{font:inherit;font-size:13.5px;font-weight:700;border-radius:6px;padding:7px 14px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--navy)}
+.btn:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.btn.main{background:var(--navy);color:#fff;border-color:var(--navy);padding:10px 22px;font-size:14.5px}
+.btn.del{color:#a5452c;padding:6px 10px;white-space:nowrap}
+.check{display:flex;gap:8px;align-items:center;font-size:13.5px;margin-top:8px;color:var(--ink);font-weight:400}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+#msg{color:var(--green);font-weight:700;font-size:13.5px}
+#out{border:1px solid var(--line);border-radius:8px;padding:6px 16px 10px;font-size:14.5px;min-height:200px}
+#out ul{padding-left:1.4em;margin:4px 0}
+#out > ul{padding-left:1.2em}
+#out li{margin:2px 0}
+.sticky{position:sticky;top:16px}
+@media (max-width:900px){.sticky{position:static}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Dooox 日報ツール</h1>
+  <span class="hint">左に書くと、右に日報の形で出ます。「日報をコピーする」を押して、日報の欄で ⌘V。書いた内容はこのブラウザに自動で残ります。</span>
+</div>
+
+<div class="wrap">
+  <!-- 入力 -->
+  <div class="panel">
+    <div class="group">
+      <h3>本日のDone</h3>
+      <div id="projects"></div>
+      <button type="button" class="btn" id="addProj">＋ 案件を足す</button>
+      <p class="note">やったことは1行に1つ。改行すると次の項目になります。</p>
+    </div>
+
+    <div class="group">
+      <h3>振り返り</h3>
+      <label for="clock1">今日のDoer's Clock（空のままなら空欄で出ます）</label>
+      <input type="text" id="clock1" placeholder="例）4時：〜">
+      <label for="hitokoto">一言</label>
+      <textarea id="hitokoto" style="min-height:130px" placeholder="今日の学び・気づきを数文で"></textarea>
+    </div>
+
+    <div class="group">
+      <h3>次回出勤に向けて</h3>
+      <label for="clock2">今日のDoer's Clock（空のままなら空欄で出ます）</label>
+      <input type="text" id="clock2" placeholder="例）2時：〜">
+      <label for="next">次回に向けて</label>
+      <textarea id="next" placeholder="次にやることを1行に1つ"></textarea>
+      <label class="check"><input type="checkbox" id="na"> 最後に「ネクストアクションは次回出勤時確認」を入れる</label>
+    </div>
+  </div>
+
+  <!-- 出来上がり -->
+  <div class="panel sticky">
+    <div class="actions">
+      <button type="button" class="btn main" id="copy">日報をコピーする</button>
+      <span id="msg" role="status"></span>
+      <button type="button" class="btn" id="clear" style="margin-left:auto">新しい日報にする</button>
+    </div>
+    <div id="out"></div>
+    <p class="note" id="clearNote" hidden>もう一度押すと、書いた内容をすべて消します。</p>
+  </div>
+</div>
+
+<script>
+const KEY = 'nippo-tool-v1';
+const $ = id => document.getElementById(id);
+const NBSP = ' ';
+
+function blank(){ return {projects:[{name:'Do Lab AI', items:''}], clock1:'', hitokoto:'', clock2:'', next:'', na:false}; }
+function load(){ try{ const v = JSON.parse(localStorage.getItem(KEY)); if(v && v.projects) return v; }catch(e){} return blank(); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+let state = load();
+
+function lines(t){ return (t||'').split('\n').map(s=>s.replace(/^[\s・■\-●○]+/,'').trim()).filter(Boolean); }
+function esc(s){ return s.replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function renderProjects(){
+  const box = $('projects'); box.innerHTML = '';
+  state.projects.forEach((p,i)=>{
+    const d = document.createElement('div'); d.className='proj';
+    d.innerHTML = `
+      <label for="pn${i}" style="margin-top:0">案件名</label>
+      <div class="row"><input type="text" id="pn${i}" value="${esc(p.name)}" placeholder="例）Do Lab AI">
+      ${state.projects.length>1?`<button type="button" class="btn del" data-i="${i}">この案件を消す</button>`:''}</div>
+      <label for="pi${i}">やったこと</label>
+      <textarea id="pi${i}" placeholder="1行に1つ">${esc(p.items)}</textarea>`;
+    box.appendChild(d);
+    d.querySelector(`#pn${i}`).addEventListener('input',e=>{ state.projects[i].name=e.target.value; update(); });
+    d.querySelector(`#pi${i}`).addEventListener('input',e=>{ state.projects[i].items=e.target.value; update(); });
+    const del = d.querySelector('.del');
+    if(del) del.addEventListener('click',()=>{ state.projects.splice(i,1); renderProjects(); update(); });
+  });
+}
+
+function build(){
+  const li = (t, kids) => `<li>${esc(t)}${kids?`<ul>${kids}</ul>`:''}</li>`;
+  const leaf = arr => (arr.length?arr:[NBSP]).map(t=>li(t)).join('');
+  const done = state.projects.map(p=>li(p.name.trim()||NBSP, leaf(lines(p.items)))).join('');
+  const hito = state.hitokoto.trim() ? [state.hitokoto.trim().replace(/\s*\n\s*/g,'')] : [];
+  const nx = lines(state.next); if(state.na) nx.push('ネクストアクションは次回出勤時確認');
+  const html = '<ul>' +
+    li('本日のDone', done) +
+    li('振り返り', li("今日のDoer's Clock", leaf(state.clock1.trim()?[state.clock1.trim()]:[])) + li('一言', leaf(hito))) +
+    li('次回出勤に向けて', li("今日のDoer's Clock", leaf(state.clock2.trim()?[state.clock2.trim()]:[])) + li('次回に向けて', leaf(nx))) +
+    '</ul>';
+  return html;
+}
+function plain(){
+  const out=[]; const walk=(ul,d)=>{ for(const l of ul.children){ const t=[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim(); out.push('    '.repeat(d)+'- '+(t===NBSP?'':t)); const c=l.querySelector(':scope>ul'); if(c) walk(c,d+1);} };
+  walk($('out').firstElementChild,0); return out.join('\n');
+}
+function update(){ $('out').innerHTML = build(); save(); $('msg').textContent=''; }
+
+['clock1','hitokoto','clock2','next'].forEach(k=>{ $(k).value = state[k]||''; $(k).addEventListener('input',e=>{ state[k]=e.target.value; update(); }); });
+$('na').checked = state.na === true; $('na').addEventListener('change',e=>{ state.na=e.target.checked; update(); });
+$('addProj').addEventListener('click',()=>{ state.projects.push({name:'',items:''}); renderProjects(); update(); $('pn'+(state.projects.length-1)).focus(); });
+
+$('copy').addEventListener('click', async ()=>{
+  const html = '<meta charset="utf-8">' + build();
+  try{
+    await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([plain()],{type:'text/plain'})})]);
+  }catch(e){
+    const r=document.createRange(); r.selectNodeContents($('out')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); s.removeAllRanges();
+  }
+  $('msg').textContent = 'コピーしました。日報の欄で ⌘V してください。';
+});
+
+let armed=false, timer;
+$('clear').addEventListener('click',()=>{
+  if(!armed){ armed=true; $('clearNote').hidden=false; $('clear').textContent='本当に消す'; clearTimeout(timer); timer=setTimeout(()=>{armed=false;$('clearNote').hidden=true;$('clear').textContent='新しい日報にする';},4000); return; }
+  armed=false; state=blank(); $('clearNote').hidden=true; $('clear').textContent='新しい日報にする';
+  ['clock1','hitokoto','clock2','next'].forEach(k=>$(k).value=''); $('na').checked=false; renderProjects(); update();
+});
+
+renderProjects(); update();
+</script>
+</body>
+</html>
